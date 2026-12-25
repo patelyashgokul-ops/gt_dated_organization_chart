@@ -1,0 +1,19 @@
+<odoo>
+    <record id="plans" model="ir.actions.act_window">
+        <field name="name">Organization Plans</field>
+        <field name="res_model">gt.org.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_draft': 1, 'search_default_reviewed': 1}</field>
+    </record>
+    <record id="archives" model="ir.actions.act_window">
+        <field name="name">Archived Plans</field>
+        <field name="res_model">gt.org.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state','=','archived')]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+    <menuitem id="planning_menu" name="Organization Planning" parent="hr.menu_hr_root" groups="hr.group_hr_manager" sequence="40">
+        <menuitem id="plans_menu" action="plans" sequence="10"/>
+        <menuitem id="archives_menu" action="archives" sequence="20"/>
+    </menuitem>
+</odoo>

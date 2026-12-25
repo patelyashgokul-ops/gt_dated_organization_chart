@@ -1,0 +1,103 @@
+<odoo>
+    <record id="plan_list" model="ir.ui.view">
+        <field name="name">gt.org.plan.list</field>
+        <field name="model">gt.org.plan</field>
+        <field name="arch" type="xml">
+            <list delete="0" duplicate="0" decoration-muted="state == 'archived'">
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="baseline_date"/>
+                <field name="state" widget="badge" decoration-success="state == 'reviewed'" decoration-info="state == 'draft'"/>
+                <field name="reviewed_by"/>
+                <field name="reviewed_at"/>
+            </list>
+        </field>
+    </record>
+    <record id="plan_form" model="ir.ui.view">
+        <field name="name">gt.org.plan.form</field>
+        <field name="model">gt.org.plan</field>
+        <field name="arch" type="xml">
+            <form delete="0" duplicate="0">
+                <header>
+                    <button name="action_capture_baseline" type="object" string="Capture Baseline" class="btn-primary"
+                            invisible="baseline_date or state != 'draft'"/>
+                    <button name="action_validate" type="object" string="Validate Plan" invisible="not baseline_date"/>
+                    <button name="action_review" type="object" string="Mark as Reviewed" class="btn-primary"
+                            invisible="not baseline_date or state != 'draft'"
+                            confirm="Lock this hypothetical plan? Actual reporting lines will remain unchanged."/>
+                    <button name="action_archive_plan" type="object" string="Archive Plan" invisible="state == 'archived'"
+                            confirm="Archive this plan permanently?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" placeholder="Plan name" readonly="state != 'draft'"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="company_id" readonly="baseline_date or state != 'draft'" options="{'no_create': True}"/>
+                            <field name="baseline_date"/>
+                            <field name="baseline_captured_at" invisible="not baseline_date"/>
+                            <field name="baseline_timezone" invisible="not baseline_date"/>
+                            <field name="baseline_captured_by" invisible="not baseline_date"/>
+                        </group>
+                        <group>
+                            <field name="reviewed_by" invisible="not reviewed_at"/>
+                            <field name="reviewed_at" invisible="not reviewed_at"/>
+                            <field name="archived_by" invisible="not archived_at"/>
+                            <field name="archived_at" invisible="not archived_at"/>
+                        </group>
+                    </group>
+                    <group invisible="not baseline_date">
+                        <field name="allowed_root_ids" widget="many2many_tags" domain="[('plan_id', '=', id)]"
+                               readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
+                    </group>
+                    <notebook>
+                        <page string="Planned Changes" invisible="not baseline_date">
+                            <p>Leave New Manager empty to remove a reporting line. Only allowed roots may have no manager.</p>
+                            <field name="change_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="effective_date"/>
+                                    <field name="employee_snapshot_id" domain="[('plan_id', '=', parent.id)]" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="new_manager_snapshot_id" domain="[('plan_id', '=', parent.id)]" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="reason"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Captured Baseline" invisible="not baseline_date">
+                            <field name="snapshot_ids" readonly="1">
+                                <list create="0" edit="0" delete="0" decoration-warning="manager_reference_status == 'unavailable'">
+                                    <field name="employee_name"/>
+                                    <field name="department_name"/>
+                                    <field name="job_title"/>
+                                    <field name="manager_name"/>
+                                    <field name="manager_reference_status"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes"><field name="notes" readonly="state != 'draft'"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="plan_search" model="ir.ui.view">
+        <field name="name">gt.org.plan.search</field>
+        <field name="model">gt.org.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="baseline_date"/>
+                <filter name="draft" string="Draft" domain="[('state','=','draft')]"/>
+                <filter name="reviewed" string="Reviewed" domain="[('state','=','reviewed')]"/>
+                <filter name="archived" string="Archived" domain="[('state','=','archived')]"/>
+                <separator/>
+                <filter name="capture" string="Baseline Date" date="baseline_date"/>
+                <group>
+                    <filter name="company" string="Company" context="{'group_by':'company_id'}"/>
+                    <filter name="baseline" string="Baseline Date" context="{'group_by':'baseline_date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+</odoo>
