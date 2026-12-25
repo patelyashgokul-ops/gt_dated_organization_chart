@@ -35,6 +35,15 @@ class TestPlan(PlanningCase):
             plan.with_user(self.multi).with_context(allowed_company_ids=[self.a.id, self.b.id]).write(
                 {"company_id": self.b.id})
 
+    def test_native_lines(self):
+        """T09 and T17 through the actual nested form fields."""
+        with Form(self.plan) as form:
+            with form.change_ids.new() as line:
+                line.effective_date = self.day
+                line.employee_snapshot_id = self.plan.snapshot_ids.browse(self.ids["Mehul"])
+        self.assertEqual(len(self.plan.change_ids), 1)
+        self.assertIsNone(self.plan.get_projection(self.day)["projected_managers"][self.ids["Mehul"]])
+
     def test_demo(self):
         """T09, T17-19, T21, T32, T38-41, T44-45"""
         original = self.managers()

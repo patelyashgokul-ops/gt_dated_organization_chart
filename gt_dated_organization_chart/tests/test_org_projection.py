@@ -20,8 +20,9 @@ class TestProjection(PlanningCase):
         with self.assertRaises(ValidationError):
             self.change("Ravi", "Raj")
         self.change("Ravi", "Raj", self.later)
-        with self.assertRaises(ValidationError):
-            self.plan.get_projection(base - timedelta(days=1))
+        for invalid in (base - timedelta(days=1), False, "invalid", base.isoformat() + "junk"):
+            with self.assertRaises(ValidationError):
+                self.plan.get_projection(invalid)
         for day, name in [(base, "Amit"), (self.day - timedelta(days=1), "Amit"),
                           (self.day, "Neha"), (self.later + timedelta(days=1), "Raj")]:
             result = self.plan.get_projection(day)

@@ -22,13 +22,15 @@ class OrgPlanChange(models.Model):
         "Only one change per employee and effective date is permitted.",
     )
 
-    def _check_values(self, plan, vals, current=None):
+    def _check_values(self, plan, vals, members, current=None):
         day = fields.Date.to_date(vals.get("effective_date", current and current.effective_date))
         if not plan.baseline_date or not day or day <= plan.baseline_date:
             raise ValidationError(_("Choose an effective date after baseline capture."))
         employee = vals.get("employee_snapshot_id", current and current.employee_snapshot_id.id)
         manager = vals.get("new_manager_snapshot_id", current and current.new_manager_snapshot_id.id)
-        plan._check_members([employee] + ([manager] if manager else []))
+        if (type(employee) is not int or employee not in members
+                or manager and (type(manager) is not int or manager not in members)):
+            raise ValidationError(_("Choose employees captured in this plan."))
         return (plan.id, employee, day)
 
     @api.model_create_multi
@@ -42,10 +44,11 @@ class OrgPlanChange(models.Model):
             rows.append({"new_manager_snapshot_id": False, **vals})
         plans = self.env["gt.org.plan"].browse(sorted({v["plan_id"] for v in rows if v.get("plan_id")}))
         plans._lock_draft(touch=True)
+        members = {p.id: set(p.snapshot_ids.ids) for p in plans}
         for vals in rows:
             if not vals.get("plan_id"):
                 raise ValidationError(_("Select a plan."))
-            key = self._check_values(plans.browse(vals["plan_id"]), vals)
+            key = self._check_values(plans.browse(vals["plan_id"]), vals, members[vals["plan_id"]])
             if key in keys:
                 raise ValidationError(_("Duplicate employee and date."))
             keys.add(key)
@@ -63,9 +66,11 @@ class OrgPlanChange(models.Model):
             raise AccessError(_("Changes cannot be moved between plans."))
         plans = self.plan_id
         plans._lock_draft(touch=True)
-        keys = set()
-        for change in plans.change_ids:
-            key = self._check_values(change.plan_id, vals if change in self else {}, change)
+        keys = {(c.plan_id.id, c.employee_snapshot_id.id, c.effective_date)
+                for c in plans.change_ids - self}
+        members = {p.id: set(p.snapshot_ids.ids) for p in plans}
+        for change in self:
+            key = self._check_values(change.plan_id, vals, members[change.plan_id.id], change)
             if key in keys:
                 raise ValidationError(_("Duplicate employee and date."))
             keys.add(key)

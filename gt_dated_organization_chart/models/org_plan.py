@@ -48,7 +48,8 @@ class OrgPlan(models.Model):
 
     def _check_members(self, ids):
         self.ensure_one()
-        if any(type(i) is not int or i not in self.snapshot_ids.ids for i in ids):
+        members = set(self.snapshot_ids.ids)
+        if any(type(i) is not int or i not in members for i in ids):
             raise ValidationError(_("Choose employees captured in this plan."))
 
     @api.model_create_multi
@@ -189,7 +190,8 @@ class OrgPlan(models.Model):
             day = fields.Date.to_date(preview_date)
         except (TypeError, ValueError, AttributeError):
             day = None
-        if not day or day < self.baseline_date:
+        if (not day or day < self.baseline_date
+                or isinstance(preview_date, str) and preview_date != day.isoformat()):
             raise ValidationError(_("Choose the baseline date or a later date."))
         result = project(self.baseline_date, day, *self._graph())
         result["nodes"] = [{"id": s.id, "name": s.employee_name, "department": s.department_name,
