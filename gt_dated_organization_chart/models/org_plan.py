@@ -48,7 +48,7 @@ class OrgPlan(models.Model):
 
     def _check_members(self, ids):
         self.ensure_one()
-        if any(type(i) is not int or i not in self.snapshot_ids._ids for i in ids):
+        if any(type(i) is not int or i not in self.snapshot_ids.ids for i in ids):
             raise ValidationError(_("Choose employees captured in this plan."))
 
     @api.model_create_multi
@@ -66,7 +66,9 @@ class OrgPlan(models.Model):
                              baseline_captured_by=False, reviewed_by=False, reviewed_at=False,
                              archived_by=False, archived_at=False, snapshot_ids=[], change_ids=[],
                              allowed_root_ids=[]))
-        return super().create(rows)
+        clean = self.with_context({k: v for k, v in self.env.context.items()
+                                   if not k.startswith("default_")})
+        return super(OrgPlan, clean).create(rows).with_env(self.env)
 
     def write(self, vals):
         self._lock_draft(touch=bool({"change_ids", "allowed_root_ids"} & vals.keys()))

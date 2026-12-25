@@ -18,6 +18,19 @@ class TestSecurity(PlanningCase):
         self.assertEqual(plan.state, "draft")
         self.assertFalse(plan.reviewed_by or plan.snapshot_ids)
 
+    def test_child_defaults(self):
+        """T28-29, T51 — context defaults cannot move or populate a change."""
+        change = self.Change.with_context(default_company_id=self.b.id,
+            default_new_manager_snapshot_id=self.ids["Amit"]).create({
+                "plan_id": self.plan.id, "employee_snapshot_id": self.ids["Priya"],
+                "effective_date": self.day})
+        self.assertEqual(change.company_id, self.a)
+        self.assertFalse(change.new_manager_snapshot_id)
+        with self.assertRaises(AccessError):
+            change.write({"company_id": self.b.id})
+        with self.assertRaises(ValidationError):
+            change.write({"effective_date": self.plan.baseline_date})
+
     def test_denied(self):
         """T46-48, T52"""
         change = self.change("Ravi", "Raj")

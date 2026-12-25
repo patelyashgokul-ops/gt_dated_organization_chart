@@ -52,7 +52,10 @@ class OrgPlanChange(models.Model):
         if keys.intersection((c.plan_id.id, c.employee_snapshot_id.id, c.effective_date)
                              for c in plans.change_ids):
             raise ValidationError(_("A change already exists for this employee and date."))
-        return super().create(rows)
+        # Never let default_company_id override the stored parent relation.
+        clean = self.with_context({k: v for k, v in self.env.context.items()
+                                   if not k.startswith("default_")})
+        return super(OrgPlanChange, clean).create(rows).with_env(self.env)
 
     def write(self, vals):
         self.check_access("write")

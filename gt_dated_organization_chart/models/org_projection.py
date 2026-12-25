@@ -40,10 +40,14 @@ def issues(managers, unavailable, allowed):
 def project(baseline_date, preview_date, baseline, unavailable, allowed, changes):
     if preview_date < baseline_date:
         raise ValueError("Preview precedes capture")
-    managers, unresolved = baseline, unavailable
-    applicable = (row for row in changes if row[0] <= preview_date)
-    for _, managers, unresolved in boundaries(baseline, unavailable, applicable):
-        pass
+    managers, unresolved = baseline.copy(), set(unavailable)
+    # No intermediate state is observed during preview. Only review needs
+    # to traverse the graph at every boundary.
+    for day, employee, manager in sorted(changes):
+        if day > preview_date:
+            break
+        managers[employee] = manager
+        unresolved.discard(employee)
     before, after = Counter(baseline.values()), Counter(managers.values())
     changed = [k for k in baseline if baseline[k] != managers[k]
                or (k in unavailable) != (k in unresolved)]
