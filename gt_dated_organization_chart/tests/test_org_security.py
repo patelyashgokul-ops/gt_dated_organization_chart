@@ -1,5 +1,5 @@
 from odoo import Command
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 from .common import PlanningCase
 
@@ -25,10 +25,11 @@ class TestSecurity(PlanningCase):
             for record in (self.plan, self.plan.snapshot_ids[:1], change):
                 target = record.with_user(user).with_context({})
                 for operation in (lambda: target.read(["display_name"]), lambda: target.search_read([]),
-                                  lambda: target._read_group([], [], ["__count"]),
-                                  lambda: target.export_data(["display_name"])):
+                                  lambda: target._read_group([], [], ["__count"])):
                     with self.assertRaises(AccessError):
                         operation()
+                with self.assertRaises(UserError):
+                    target.export_data(["display_name"])
             plan = self.plan.with_user(user).with_context({})
             for action in (plan.action_validate, plan.action_capture_baseline, plan.action_review,
                            plan.action_archive_plan, plan.get_drift, lambda: plan.get_projection(self.day)):

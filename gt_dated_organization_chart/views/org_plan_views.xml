@@ -48,12 +48,12 @@
                     </group>
                     <group invisible="not baseline_date">
                         <field name="allowed_root_ids" widget="many2many_tags" domain="[('plan_id', '=', id)]"
-                               readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
+                               readonly="not baseline_date or state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
                     </group>
                     <notebook>
                         <page string="Planned Changes" invisible="not baseline_date">
                             <p>Leave New Manager empty to remove a reporting line. Only allowed roots may have no manager.</p>
-                            <field name="change_ids" readonly="state != 'draft'">
+                            <field name="change_ids" readonly="not baseline_date or state != 'draft'">
                                 <list editable="bottom">
                                     <field name="effective_date"/>
                                     <field name="employee_snapshot_id" domain="[('plan_id', '=', parent.id)]" options="{'no_create': True, 'no_open': True}"/>

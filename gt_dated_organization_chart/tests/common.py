@@ -11,7 +11,7 @@ class PlanningCase(TransactionCase):
         cls.a, cls.b = cls.env["res.company"].create([{"name": "Planning A"}, {"name": "Planning B"}])
 
         def user(login, group="hr.group_hr_manager", company=cls.a, both=False):
-            return new_test_user(cls.env, login=login, groups=group, company_id=company.id,
+            return new_test_user(cls.env, login=login, context={'no_reset_password': True}, groups=group, company_id=company.id,
                                  company_ids=[Command.set([cls.a.id, cls.b.id] if both else [company.id])])
 
         cls.admin = user("plan_a")

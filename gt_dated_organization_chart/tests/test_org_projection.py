@@ -1,7 +1,7 @@
 import logging
 from datetime import timedelta
 from time import perf_counter
-from unittest import TestCase
+from odoo.tests.common import BaseCase
 
 from odoo import fields
 from odoo.exceptions import ValidationError
@@ -29,7 +29,7 @@ class TestProjection(PlanningCase):
         self.assertFalse(self.capture().get_projection(self.later)["changed_ids"])
 
 
-class TestScale(TestCase):
+class TestScale(BaseCase):
     def test_scale(self):
         """T54 Deep chain, two roots, disconnected cycle, deterministic repeat."""
         today = fields.Date.today()
