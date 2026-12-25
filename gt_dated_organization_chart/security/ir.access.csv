@@ -1,0 +1,7 @@
+id,name,model_id,group_id/id,operation,domain
+plan_admin,Plan administrators,gt.org.plan,hr.group_hr_manager,cru,
+snapshot_admin,Snapshot readers,gt.org.plan.snapshot,hr.group_hr_manager,r,
+change_admin,Change administrators,gt.org.plan.change,hr.group_hr_manager,crud,
+plan_company,Plan companies,gt.org.plan,,crud,"[('company_id', 'in', company_ids)]"
+snapshot_company,Snapshot companies,gt.org.plan.snapshot,,crud,"[('company_id', 'in', company_ids)]"
+change_company,Change companies,gt.org.plan.change,,crud,"[('company_id', 'in', company_ids)]"
