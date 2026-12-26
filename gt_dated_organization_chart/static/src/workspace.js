@@ -31,9 +31,15 @@ export class Workspace extends Component {
         this.notify = useService("notification");
         this.s = proxy({ ...defaults, mode: "projected", loading: true, busy: false,
             error: "", data: null, date: "", view: null });
-        onMounted(() => this.load());
+        onMounted(() => {
+            this.load();
+            const resize = new ResizeObserver(() => this.center(false));
+            resize.observe(this.root());
+            this.resize = resize;
+        });
         onWillDestroy(() => {
             this.serial++;
+            this.resize?.disconnect();
             cancelAnimationFrame(this.frame);
         });
     }
@@ -173,7 +179,7 @@ export class Workspace extends Component {
             trees: sides.map(side => ({
                 side, date: side === "baseline" ? s.data.baseline_date : s.date,
                 groups: layout(this.people, side, this.matches, this.filtered, this.toggles[side]),
-                
+
             })),
         };
     }
@@ -202,24 +208,29 @@ export class Workspace extends Component {
 
     center(scroll) {
         cancelAnimationFrame(this.frame);
+        // OWL commits the new tree on an animation frame. Measure after that patch.
         this.frame = requestAnimationFrame(() => {
-            const root = this.root();
-            if (!root) {
-                return;
-            }
-            for (const box of root.querySelectorAll(".gt_canvas")) {
-                const target = box.querySelector(".gt_selected") || box.querySelector(".gt_card");
-                if (target) {
-                    box.scrollLeft += target.getBoundingClientRect().left - box.getBoundingClientRect().left
-                        - (box.clientWidth - target.offsetWidth) / 2;
-                    box.scrollTop += target.getBoundingClientRect().top - box.getBoundingClientRect().top
-                        - (box.clientHeight - target.offsetHeight) / 2;
-                }
-            }
-            if (scroll) {
-                root.querySelector(".gt_selected")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-            }
+            this.frame = requestAnimationFrame(() => this.position(scroll));
         });
+    }
+
+    position(scroll) {
+        const root = this.root();
+        if (!root) {
+            return;
+        }
+        for (const box of root.querySelectorAll(".gt_canvas")) {
+            const target = box.querySelector(".gt_selected") || box.querySelector(".gt_card");
+            if (target) {
+                box.scrollLeft += target.getBoundingClientRect().left - box.getBoundingClientRect().left
+                    - (box.clientWidth - target.offsetWidth) / 2;
+                box.scrollTop += target.getBoundingClientRect().top - box.getBoundingClientRect().top
+                    - (box.clientHeight - target.offsetHeight) / 2;
+            }
+        }
+        if (scroll) {
+            root.querySelector(".gt_selected")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
     }
 }
 
