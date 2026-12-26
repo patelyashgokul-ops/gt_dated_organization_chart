@@ -1,0 +1,99 @@
+.gt_org.o_action {
+    --line: var(--border-color, #d4d9df);
+    --surface: var(--o-view-background-color, #{$o-view-background-color});
+    display: block;
+    overflow: auto;
+    padding: 16px;
+    background: $o-webclient-background-color;
+    container-type: inline-size;
+    :focus-visible { outline: 3px solid #4385dc; outline-offset: 2px; }
+    header, .gt_controls, .gt_stats {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        padding: 10px 16px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+    }
+    header { border-radius: 10px 10px 0 0; }
+    h2 { font-size: 21px; margin: 2px 0; }
+    h4 { font-size: 16px; margin: 0; padding: 13px; border-bottom: 1px solid var(--line); }
+    label { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+    input, select { width: auto; max-width: 100%; }
+    .gt_stats {
+        margin-bottom: 14px;
+        gap: 8px 28px;
+        border-radius: 0 0 10px 10px;
+        b { font-size: 17px; margin-right: 3px; }
+    }
+    .gt_body, .gt_trees, aside { display: grid; gap: 14px; align-items: start; grid-template-columns: minmax(0, 1fr); }
+    .gt_body { grid-template-columns: minmax(0, 1fr) 286px; }
+    .gt_panel {
+        min-width: 0;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow-wrap: anywhere;
+    }
+    .gt_canvas {
+        padding: 14px;
+        overflow: auto;
+        max-height: max(360px, 62vh);
+        background: rgba(105, 134, 152, .045);
+        h5 { position: sticky; left: 0; margin: 20px 0 12px; }
+    }
+    .gt_plot { position: relative; margin: auto; }
+    .gt_bar { position: absolute; height: 1px; background: #8599a9; }
+    .gt_card {
+        position: absolute;
+        width: 184px;
+        height: 142px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        box-shadow: 0 2px 5px rgba(28, 45, 62, .08);
+        &.gt_move { border-color: #239066; }
+        &.gt_invalid { border-color: #d54e59; }
+        &.gt_selected { box-shadow: 0 0 0 3px #3478cd; }
+        &.gt_in::before, &.gt_out::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            width: 1px;
+            height: 17px;
+            background: #8599a9;
+        }
+        &.gt_in::before { top: -17px; }
+        &.gt_out::after { bottom: -18px; }
+        button { background: transparent; border: 0; color: inherit; }
+        button:hover { background: rgba(60, 126, 190, .08); }
+        .gt_person {
+            width: 100%; height: 110px; text-align: start; padding: 9px;
+            border-radius: 10px;
+            b, small, strong { display: block; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; line-height: 21px; }
+            strong { font-size: 12px; }
+        }
+        .gt_avatar {
+            float: inline-start; margin-inline-end: 8px; margin-bottom: 2px;
+            background: #e5edf6; color: #264867; border-radius: 50%;
+            text-align: center; width: 34px; line-height: 34px; font-weight: bold;
+        }
+        .gt_branch {
+            display: block; width: 100%; text-align: center; line-height: 27px; font-size: 12px;
+            border-top: 1px solid var(--line);
+        }
+    }
+    .gt_issue { padding: 12px; border-bottom: 1px solid var(--line); }
+    aside { max-height: 72vh; overflow: auto; }
+    table { min-width: 850px; }
+    @container (min-width: 1260px) {
+        .gt_pair { grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); }
+    }
+    @container (max-width: 940px) {
+        .gt_body { grid-template-columns: minmax(0, 1fr); }
+        aside { max-height: none; }
+        .gt_controls { gap: 8px; }
+        .gt_controls .btn-group { margin-left: 0 !important; }
+    }
+}

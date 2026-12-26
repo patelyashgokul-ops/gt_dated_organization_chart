@@ -1,0 +1,171 @@
+<templates xml:space="preserve">
+<t t-name="gt_dated_organization_chart.Tree">
+    <t t-set="tree" t-value="this.props.tree"/>
+    <section class="gt_panel">
+        <h4>
+            <t t-if="tree.side === 'baseline'">Captured Baseline</t>
+            <t t-else="">Projected Organization</t> — <t t-out="tree.date"/>
+        </h4>
+        <div class="gt_canvas" tabindex="0" role="region" aria-label="Reporting hierarchy">
+            <t t-foreach="tree.groups" t-as="group" t-key="group.unresolved">
+                <t t-if="group.cards.length">
+                    <h5 t-if="group.unresolved" class="text-danger">Unresolved Reporting Relationships</h5>
+                    <div class="gt_plot" t-att-style="group.style">
+                        <t t-foreach="group.cards" t-as="item" t-key="item.n.id">
+                            <t t-set="n" t-value="item.n"/>
+                            <t t-set="edge" t-value="n[tree.side]"/>
+                            <i t-if="item.bar" class="gt_bar" t-att-style="item.bar"/>
+                            <article class="gt_card" t-att-style="item.style"
+                                t-att-class="{gt_in: item.depth > 0, gt_out: !!item.bar, gt_invalid: !!edge.issue,
+                                    gt_move: n.changed and tree.side === 'projected', gt_selected: this.props.selected === n.id}">
+                                <button class="gt_person" t-on-click="() => this.props.select(n.id)" t-att-aria-label="n.name">
+                                    <span class="gt_avatar" aria-hidden="true" t-out="n.initials"/>
+                                    <b t-out="n.name"/>
+                                    <small t-out="n.job_title || '—'"/>
+                                    <small t-out="n.department || '—'"/>
+                                    <strong t-if="edge.issue" class="text-danger"><t t-out="edge.label"/> → <t t-out="edge.name"/></strong>
+                                    <strong t-elif="n.changed and tree.side === 'projected'" class="text-success" t-out="n.status"/>
+                                    <small t-elif="!edge.manager">Organization root</small>
+                                </button>
+                                <button class="gt_branch" t-if="item.count" t-att-aria-expanded="item.open ? 'true' : 'false'"
+                                    t-on-click="() => this.props.toggle(tree.side, item)">
+                                    <t t-out="edge.reports"/> direct reports
+                                    <t t-if="item.open"> ▴ Collapse</t><t t-else=""> ▾ Expand</t>
+                                </button>
+                                <small t-else="" class="gt_branch"><t t-out="edge.reports"/> direct reports</small>
+                            </article>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </div>
+    </section>
+</t>
+
+<t t-name="gt_dated_organization_chart.Workspace">
+    <t t-set="s" t-value="this.s"/>
+    <t t-set="d" t-value="s.data"/>
+    <div class="o_action gt_org" t-ref="this.root">
+        <header>
+            <button class="btn btn-secondary" t-on-click="this.back">← Back to Plan</button>
+            <div class="me-auto">
+                <small>Organization Planning</small>
+                <h2 t-if="d" t-out="d.name"/>
+                <span t-if="d"><t t-out="d.company"/> · <b t-out="this.states[d.state]"/>
+                    <t t-if="d.state !== 'draft'"> · Read-only</t>
+                    <t t-if="d.baseline_date"> · Baseline <t t-out="d.baseline_date"/> (<t t-out="d.timezone"/>)</t>
+                </span>
+            </div>
+            <t t-if="d and d.baseline_date">
+                <button class="btn btn-secondary" t-att-disabled="s.loading" t-on-click="() => this.load(s.date)">Recheck Baseline</button>
+                <button class="btn btn-secondary" t-att-disabled="s.loading" t-on-click="() => this.load(s.date, true)">Validate Entire Plan</button>
+                <button class="btn btn-primary" t-if="d.state === 'draft'" t-att-disabled="s.loading or !d.dates.length or d.drift.stale or !!d.blocking?.length"
+                    t-on-click="() => this.load(s.date, false, null, true)">Mark as Reviewed</button>
+            </t>
+        </header>
+        <div t-if="d and d.baseline_date" class="gt_controls">
+            <label>Preview Date
+                <input class="form-control" type="date" t-att-min="d.baseline_date" t-att-value="s.date"
+                       t-att-disabled="s.busy" t-on-change="this.changeDate"/>
+            </label>
+            <button t-foreach="this.shortcuts" t-as="jump" t-key="jump[0]" class="btn btn-link px-1"
+                t-att-disabled="s.busy" t-on-click="() => this.load(jump[1])" t-out="jump[0]"/>
+            <div class="btn-group ms-auto">
+                <button t-foreach="this.modes" t-as="mode" t-key="mode" class="btn"
+                    t-att-class="s.mode === mode ? 'btn-primary' : 'btn-secondary'" t-att-aria-pressed="s.mode === mode ? 'true' : 'false'"
+                    t-att-disabled="s.loading" t-on-click="() => this.switchMode(mode)" t-out="this.modes[mode]"/>
+            </div>
+        </div>
+        <div t-if="s.loading" role="status" class="p-4">Loading organization plan…</div>
+        <div t-elif="s.error" class="alert alert-danger" role="alert">
+            <t t-out="s.error"/> <button class="btn btn-secondary" t-on-click="() => this.load()">Retry</button>
+        </div>
+        <div t-elif="!d.baseline_date" class="alert alert-info">Return to the plan and capture a baseline first.</div>
+        <div t-elif="!d.nodes.length" class="alert alert-info">No active employees were captured.</div>
+        <t t-else="">
+            <div class="gt_controls">
+                <input class="form-control" type="search" placeholder="Search employees" aria-label="Search employees"
+                    t-att-value="s.query" t-on-input="ev => this.update('query', ev.target.value)"/>
+                <select class="form-select" aria-label="Department" t-on-change="ev => this.update('department', ev.target.value)">
+                    <option value="" t-att-selected="!s.department">All departments</option>
+                    <option t-foreach="this.departments" t-as="dept" t-key="dept" t-att-value="dept" t-att-selected="s.department === dept" t-out="dept"/>
+                </select>
+                <label><input type="checkbox" t-att-checked="s.changed" t-on-change="ev => this.update('changed', ev.target.checked)"/> Changed only</label>
+                <label><input type="checkbox" t-att-checked="s.issues" t-on-change="ev => this.update('issues', ev.target.checked)"/> Preview issues only</label>
+                <button class="btn btn-link" t-on-click="this.reset">Reset Filters &amp; Chart</button>
+            </div>
+            <div class="gt_stats">
+                <span><b t-out="d.summary.employees"/> employees</span>
+                <span><b t-out="s.view.rows.length"/> matching filters</span>
+                <span><b t-out="d.summary.changed"/> manager changes</span>
+                <span><b t-out="d.summary.issues"/> preview findings · <t t-out="d.summary.affected"/> affected</span>
+            </div>
+            <div t-if="d.drift.stale" class="alert alert-warning" role="alert">
+                <b>The live organization structure has changed since this baseline was captured.</b>
+                This plan still displays its original captured structure. Create a new organization plan to work from the latest employee reporting relationships.
+                <div>Added <t t-out="d.drift.added"/> · No longer active <t t-out="d.drift.removed"/> · Manager changes <t t-out="d.drift.manager_changes"/> · Unavailable <t t-out="d.drift.unavailable"/></div>
+            </div>
+            <p t-if="!d.dates.length">No effective-dated changes are configured. Add a change before review.</p>
+            <div t-if="d.blocking?.length" class="alert alert-danger" role="alert">
+                Review blocked at the first invalid date.
+                <button t-foreach="d.blocking" t-as="f" t-key="f_index" class="btn btn-link"
+                    t-on-click="() => this.load(f.date, false, f.employee_ids[0])">
+                    <t t-out="f.date"/> · <t t-out="this.labels[f.code]"/> · <t t-out="f.labels.join(', ')"/>
+                </button>
+            </div>
+            <p t-elif="d.blocking and d.dates.length" class="alert alert-info">All planned dates passed hierarchy validation. Review also requires a current baseline.</p>
+            <div class="gt_body">
+                <main>
+                    <div t-if="!s.view.rows.length" class="alert alert-info">No matching employees. Try resetting filters.</div>
+                    <div t-else="" class="gt_trees" t-att-class="{gt_pair: d.nodes.length &lt;= 25}">
+                        <OrganizationTree t-foreach="s.view.trees" t-as="tree" t-key="tree.side"
+                            tree="tree" selected="s.selected" toggle.bind="this.toggle" select.bind="this.locate"/>
+                    </div>
+                </main>
+                <aside>
+                    <section t-if="s.selected" class="gt_panel gt_detail">
+                        <t t-set="n" t-value="this.people.get(s.selected)"/>
+                        <h4 t-out="n.name"/>
+                        <div class="p-3">
+                            <p><t t-out="n.job_title"/> · <t t-out="n.department || '—'"/></p>
+                            <b t-out="n.status"/> <t t-out="d.effective[n.id] || ''"/>
+                            <p t-if="n.root">Allowed root</p><p t-else="">Manager required</p>
+                            <div>Baseline manager · <b t-out="n.baseline.name"/></div>
+                            <div>Projected manager · <b t-out="n.projected.name"/></div>
+                            <div>Direct reports · <b><t t-out="n.before"/> → <t t-out="n.after"/> (<t t-if="n.delta > 0">+</t><t t-out="n.delta"/>)</b></div>
+                            <small>Counts exclude invalid reporting lines.</small>
+                            <p t-if="n.baseline.issue">Baseline · <t t-out="n.baseline.label"/></p>
+                            <p t-if="n.projected.issue" t-out="n.projected.issue.message"/>
+                        </div>
+                    </section>
+                    <section class="gt_panel">
+                        <h4>Validation Findings</h4>
+                        <div class="p-3" t-if="!d.findings.length">No hierarchy issues detected for the selected preview date.</div>
+                        <div class="gt_issue" t-foreach="d.findings" t-as="f" t-key="f_index">
+                            <b class="text-danger" t-out="this.labels[f.code]"/> · <t t-out="f.date"/>
+                            <div t-out="f.message"/>
+                            <button class="btn btn-link p-1" t-foreach="f.employee_ids" t-as="id" t-key="id"
+                                t-on-click="() => this.showIssue(id)">Locate <t t-out="f.labels[id_index]"/></button>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+            <section t-if="s.mode === 'compare'" class="gt_panel mt-3 overflow-auto">
+                <h4>Reporting Changes</h4>
+                <table class="table table-hover">
+                    <thead><tr><th>Employee</th><th>Department</th><th>Baseline Manager</th><th>Projected Manager</th><th>Effective Date</th><th>Status</th><th>Direct reports</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="s.view.rows.slice(0, s.limit)" t-as="n" t-key="n.id">
+                            <td><button class="btn btn-link p-0" t-on-click="() => this.locate(n.id)" t-out="n.name"/></td>
+                            <td t-out="n.department || '—'"/><td t-out="n.baseline.name"/><td t-out="n.projected.name"/>
+                            <td t-out="d.effective[n.id] || '—'"/><td t-out="n.status"/>
+                            <td><t t-out="n.before"/> → <t t-out="n.after"/> (<t t-if="n.delta > 0">+</t><t t-out="n.delta"/>)</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <button t-if="s.limit &lt; s.view.rows.length" class="btn btn-secondary" t-on-click="() => this.more()">Show more employees</button>
+            </section>
+        </t>
+    </div>
+</t>
+</templates>
