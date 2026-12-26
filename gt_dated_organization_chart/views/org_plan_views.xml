@@ -19,6 +19,8 @@
         <field name="arch" type="xml">
             <form delete="0" duplicate="0">
                 <header>
+                    <button name="action_open_chart" type="object" string="Open Organization Chart"
+                            class="btn-primary" groups="hr.group_hr_manager" invisible="not id"/>
                     <button name="action_capture_baseline" type="object" string="Capture Baseline" class="btn-primary"
                             invisible="baseline_date or state != 'draft'"/>
                     <button name="action_validate" type="object" string="Validate Plan" invisible="not baseline_date"/>

@@ -157,7 +157,8 @@ class OrgPlan(models.Model):
                       or live[k]["manager_reference_status"] != frozen[k].manager_reference_status
                       for k in live.keys() & frozen.keys())
         return {"stale": bool(added or removed or changed), "added": added,
-                "removed": removed, "manager_changes": changed}
+                "removed": removed, "manager_changes": changed,
+                "unavailable": sum(r["manager_reference_status"] == "unavailable" for r in live.values())}
 
     def _graph(self):
         snaps = self.snapshot_ids
@@ -199,33 +200,80 @@ class OrgPlan(models.Model):
         names = {s.id: s.employee_name for s in self.snapshot_ids}
         result["findings"] = [self._finding(day, code, members, names)
                               for code, members in result["findings"]]
+        result["baseline_findings"] = [
+            self._finding(self.baseline_date, code, members, names)
+            for code, members in result["baseline_findings"]
+        ]
         result["drift"] = self.get_drift()
         return result
 
+    def action_open_chart(self):
+        self.ensure_one()
+        self._authorize()
+        return {"type": "ir.actions.client", "tag": "gt_dated_organization_chart.workspace",
+                "name": _("Organization Planning"), "params": {"plan_id": self.id}}
+
+    def get_workspace(self, preview_date=None, validate=False):
+        """Single authorized snapshot. Maps use snapshot IDs and dates are ISO calendar days.
+
+        Without capture only plan metadata is returned. With validate, check the
+        same ordered date batches as review and return the first failing batch.
+        """
+        self.ensure_one()
+        self._authorize()
+        dates = sorted(set(self.change_ids.mapped("effective_date")))
+        data = {"id": self.id, "name": self.name, "company": self.company_id.name,
+                "state": self.state, "revision": self.revision, "baseline_date": self.baseline_date,
+                "captured_at": self.baseline_captured_at, "timezone": self.baseline_timezone,
+                "dates": [d.isoformat() for d in dates]}
+        if not self.baseline_date:
+            return data
+        if preview_date is None:
+            preview_date = dates[0] if dates else self.baseline_date
+        data.update(self.get_projection(preview_date))
+        data["summary"]["affected"] = len({i for f in data["findings"] for i in f["employee_ids"]})
+        changed = set(data["changed_ids"])
+        data["effective"] = {
+            c.employee_snapshot_id.id: c.effective_date.isoformat()
+            for c in self.change_ids.sorted("effective_date")
+            if c.employee_snapshot_id.id in changed and c.effective_date.isoformat() <= data["preview_date"]
+        }
+        if validate:
+            data["blocking"] = self._first_invalid_batch()
+        return data
+
+    def _first_invalid_batch(self):
+        baseline, unavailable, allowed, changes = self._graph()
+        names = {s.id: s.employee_name for s in self.snapshot_ids}
+        for day, managers, unresolved in boundaries(baseline, unavailable, changes):
+            errors = [self._finding(day, code, members, names)
+                      for code, members in issues(managers, unresolved, allowed)]
+            if errors:
+                return errors
+        return []
+
     def _validate_boundaries(self):
         self._require_capture()
-        baseline, unavailable, allowed, changes = self._graph()
-        if not changes:
+        if not self.change_ids:
             raise UserError(_("Add at least one planned change."))
         if self.get_drift()["stale"]:
             raise UserError(_("The live structure has changed. Capture a new plan before review."))
-        names = {s.id: s.employee_name for s in self.snapshot_ids}
-        for day, managers, unresolved in boundaries(baseline, unavailable, changes):
-            errors = []
-            for code, members in issues(managers, unresolved, allowed):
-                finding = self._finding(day, code, members, names)
-                errors.append(f"{day} — {', '.join(finding['labels'])} — {finding['message']}")
-            if errors:
-                raise ValidationError("\n".join(errors))
+        errors = self._first_invalid_batch()
+        if errors:
+            raise ValidationError("\n".join(
+                f"{f['date']} — {', '.join(f['labels'])} — {f['message']}" for f in errors
+            ))
 
     def action_validate(self):
         self._validate_boundaries()
         return {"type": "ir.actions.client", "tag": "display_notification",
                 "params": {"type": "success", "message": _("All planned dates are valid.")}}
 
-    def action_review(self):
+    def action_review(self, revision=None):
         self.ensure_one()
         self._lock_draft()
+        if revision is not None and revision != self.revision:
+            raise UserError(_("The plan changed. Reload before reviewing."))
         self._validate_boundaries()
         return super().write({"state": "reviewed", "reviewed_by": self.env.uid,
                               "reviewed_at": fields.Datetime.now()})

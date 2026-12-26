@@ -14,6 +14,10 @@
         "views/org_plan_views.xml",
         "views/org_plan_menus.xml",
     ],
+    "assets": {
+        "web.assets_backend": ["gt_dated_organization_chart/static/src/**/*"],
+        "web.assets_unit_tests": ["gt_dated_organization_chart/static/tests/**/*"],
+    },
     "application": True,
     "installable": True,
 }

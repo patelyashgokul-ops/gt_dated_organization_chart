@@ -48,12 +48,20 @@ def project(baseline_date, preview_date, baseline, unavailable, allowed, changes
             break
         managers[employee] = manager
         unresolved.discard(employee)
-    before, after = Counter(baseline.values()), Counter(managers.values())
+    baseline_findings = list(issues(baseline, unavailable, allowed))
+    findings = list(issues(managers, unresolved, allowed))
+
+    def counts(edges, errors):
+        # Exclude invalid outgoing edges. Valid reports to an affected manager still count.
+        invalid = {i for _, members in errors for i in members}
+        return Counter(m for i, m in edges.items() if m is not None and i not in invalid)
+
+    before, after = counts(baseline, baseline_findings), counts(managers, findings)
     changed = [k for k in baseline if baseline[k] != managers[k]
                or (k in unavailable) != (k in unresolved)]
     roots = [k for k, v in managers.items() if v is None and k not in unresolved]
-    findings = list(issues(managers, unresolved, allowed))
     return {
+        "baseline_findings": baseline_findings,
         "baseline_date": baseline_date.isoformat(),
         "preview_date": preview_date.isoformat(),
         "baseline_managers": baseline,
