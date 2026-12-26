@@ -40,3 +40,27 @@ class TestWorkspace(PlanningCase):
                              plan.action_review, plan.action_validate):
                     with self.assertRaises(AccessError):
                         call()
+
+    def test_transfer_and_restore(self):
+        self.change("Amit", "Neha")
+        self.change("Amit", "Raj", self.later)
+        data = self.plan.get_workspace(self.day)
+        self.assertEqual(data["changed_ids"], [self.ids["Amit"]])
+        self.assertEqual(data["direct_reports_after"][self.ids["Amit"]], 3)
+        self.assertEqual(data["effective"], {self.ids["Amit"]: self.day.isoformat()})
+        restored = self.plan.get_workspace(self.later)
+        self.assertFalse(restored["changed_ids"] or restored["effective"])
+        self.assertEqual(len(self.plan.change_ids), 2)
+
+    def test_import_guards(self):
+        self.change("Amit", "Neha")
+        self.plan.action_review()
+        for fields, values in [
+            ([".id", "name"], [str(self.plan.id), "Invalid edit"]),
+            (["name", "state"], ["Invalid create", "reviewed"]),
+        ]:
+            result = self.Plan.load(fields, [values])
+            self.assertFalse(result["ids"])
+            self.assertTrue(any(m["type"] == "error" for m in result["messages"]))
+        self.assertEqual(self.plan.name, "Engineering")
+        self.assertEqual(self.plan.state, "reviewed")
