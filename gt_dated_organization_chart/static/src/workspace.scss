@@ -39,7 +39,7 @@
     .gt_canvas {
         padding: 14px;
         overflow: auto;
-        max-height: max(360px, 62vh);
+        max-height: unquote("max(360px, 62vh)");
         background: rgba(105, 134, 152, .045);
         h5 { position: sticky; left: 0; margin: 20px 0 12px; }
     }
