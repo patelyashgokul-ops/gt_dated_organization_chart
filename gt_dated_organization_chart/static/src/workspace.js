@@ -53,6 +53,10 @@ export class Workspace extends Component {
         }
         const id = this.planId;
         const request = ++this.serial;
+        if (this.loadedId !== id) {
+            Object.assign(s, defaults, { data: null, view: null });
+            this.loadedId = id;
+        }
         const current = () => request === this.serial && id === this.planId;
         Object.assign(s, { loading: true, error: "", date: day || "", busy: review || validate });
         try {
@@ -74,19 +78,21 @@ export class Workspace extends Component {
                 this.departments = [...new Set(data.nodes.map(n => n.department).filter(Boolean))].sort();
                 this.reset();
                 if (locate) {
-                    this.locate(locate);
+                    this.showIssue(locate);
                 }
             }
         } catch (error) {
             if (current()) {
                 this.people = null;
+                this.rows = [];
+                this.matches = new Set();
                 this.departments = [];
                 Object.assign(s, defaults, { data: null, view: null });
                 const name = error.data?.name || "";
                 s.error = /AccessError|MissingError|AccessDenied/.test(name)
                     ? _t("This plan is unavailable or access has changed.")
                     : review ? _t("Review could not be confirmed. Reload and validate the latest plan, state and baseline.")
-                    : _t("Unable to load this projection. Check your connection and retry.");
+                    : _t("Projection and baseline status unavailable. Check your connection and retry.");
             }
         } finally {
             if (current()) {
@@ -167,7 +173,7 @@ export class Workspace extends Component {
             trees: sides.map(side => ({
                 side, date: side === "baseline" ? s.data.baseline_date : s.date,
                 groups: layout(this.people, side, this.matches, this.filtered, this.toggles[side]),
-                filtered: this.filtered,
+                
             })),
         };
     }

@@ -18,18 +18,18 @@
                             <article class="gt_card" t-att-style="item.style"
                                 t-att-class="{gt_in: item.depth > 0, gt_out: !!item.bar, gt_invalid: !!edge.issue,
                                     gt_move: n.changed and tree.side === 'projected', gt_selected: this.props.selected === n.id}">
-                                <button class="gt_person" t-on-click="() => this.props.select(n.id)" t-att-aria-label="n.name">
-                                    <span class="gt_avatar" aria-hidden="true" t-out="n.initials"/>
+                                <button class="gt_person" t-on-click="() => this.props.select(n.id)" t-att-aria-label="n.name" t-att-title="[n.name, n.job_title, n.department, edge.label].filter(v => v).join(' · ')">
+                                    <span class="gt_avatar" style="width:28px;line-height:28px;margin-bottom:0" aria-hidden="true" t-out="n.initials"/>
                                     <b t-out="n.name"/>
-                                    <small t-out="n.job_title || '—'"/>
+                                    <small style="clear:both" t-out="n.job_title || '—'"/>
                                     <small t-out="n.department || '—'"/>
-                                    <strong t-if="edge.issue" class="text-danger"><t t-out="edge.label"/> → <t t-out="edge.name"/></strong>
+                                    <strong t-if="edge.issue" class="text-danger"><t t-out="edge.label"/><t t-if="edge.manager"> → <t t-out="edge.name"/></t></strong>
                                     <strong t-elif="n.changed and tree.side === 'projected'" class="text-success" t-out="n.status"/>
                                     <small t-elif="!edge.manager">Organization root</small>
                                 </button>
                                 <button class="gt_branch" t-if="item.count" t-att-aria-expanded="item.open ? 'true' : 'false'"
                                     t-on-click="() => this.props.toggle(tree.side, item)">
-                                    <t t-out="edge.reports"/> direct reports
+                                    <t t-out="edge.reports"/> <t t-if="edge.reports === 1">direct report</t><t t-else="">direct reports</t>
                                     <t t-if="item.open"> ▴ Collapse</t><t t-else=""> ▾ Expand</t>
                                 </button>
                                 <small t-else="" class="gt_branch"><t t-out="edge.reports"/> direct reports</small>
@@ -59,8 +59,8 @@
             <t t-if="d and d.baseline_date">
                 <button class="btn btn-secondary" t-att-disabled="s.loading" t-on-click="() => this.load(s.date)">Recheck Baseline</button>
                 <button class="btn btn-secondary" t-att-disabled="s.loading" t-on-click="() => this.load(s.date, true)">Validate Entire Plan</button>
-                <button class="btn btn-primary" t-if="d.state === 'draft'" t-att-disabled="s.loading or !d.dates.length or d.drift.stale or !!d.blocking?.length"
-                    t-on-click="() => this.load(s.date, false, null, true)">Mark as Reviewed</button>
+                <button class="btn btn-primary" t-if="d.state === 'draft'" t-att-disabled="s.loading or !d.dates.length or d.drift.stale or !d.blocking or !!d.blocking.length"
+                    t-on-click="() => this.load(s.date, false, null, true)" title="Validate the entire plan before locking it for review">Mark as Reviewed</button>
             </t>
         </header>
         <div t-if="d and d.baseline_date" class="gt_controls">

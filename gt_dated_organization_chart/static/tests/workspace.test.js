@@ -87,3 +87,24 @@ test("empty capture", async () => {
     await mount(sample(0));
     expect(".alert-info").toHaveText("No active employees were captured.");
 });
+test("filter context, comparison, branch controls and review visibility", async () => {
+    const data = sample();
+    data.changed_ids = [3];
+    data.projected_managers[3] = 1;
+    data.state = "reviewed";
+    await mount(data);
+    expect(".gt_card").toHaveCount(3);
+    expect(".gt_org header .btn-primary").toHaveCount(0);
+    await contains(".gt_branch:first").click();
+    expect(".gt_card").toHaveCount(1);
+    await contains(".gt_controls input[type=checkbox]:first").click();
+    expect(".gt_card").toHaveCount(2);
+    await contains(".gt_controls .btn-group button:last").click();
+    expect(".gt_card").toHaveCount(5);
+    expect("tbody tr").toHaveCount(1);
+    await contains(".gt_controls input[type=search]").edit("PeRsOn 2");
+    expect(".gt_detail h4").toHaveText("Person 2");
+    await contains(".gt_controls input[type=search]").edit("nobody");
+    expect(".gt_card").toHaveCount(0);
+});
+
