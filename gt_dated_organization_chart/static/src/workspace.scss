@@ -1,7 +1,9 @@
 .gt_org.o_action {
     --line: var(--border-color, #d4d9df);
     --surface: var(--o-view-background-color, #{$o-view-background-color});
-    display: block;
+    // Odoo's action manager uses flex. Keep the comparison table in normal flow.
+    display: block !important;
+    > .gt_panel { flex-shrink: 0; }
     overflow: auto;
     padding: 16px;
     background: $o-webclient-background-color;
