@@ -4,6 +4,10 @@ import { contains, mountWithCleanup } from "@web/../tests/web_test_helpers";
 import { indexProjection, layout } from "@gt_dated_organization_chart/graph";
 import { Workspace } from "@gt_dated_organization_chart/workspace";
 
+import { defineMailModels } from "@mail/../tests/mail_test_helpers";
+
+defineMailModels();
+
 function sample(count = 3) {
     const nodes = Array.from({ length: count }, (_, i) => ({
         id: i + 1, name: i ? "Person " + i : '<em>"Δ"</em>', department: i ? "Sales" : "Office",
